@@ -1,0 +1,6 @@
+</> toml
+[build]
+ publish = "."
+ functions = "netfly/functions"
+[functions]
+ node_blunder = "esbuild"
