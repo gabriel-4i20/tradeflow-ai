@@ -7,7 +7,7 @@ body {
   margin: 0;
   font-family: Arial, sans-serif;
   background: #0b1220;
-  color: #ffffff;
+  color: white;
   min-height: 100vh;
   display: flex;
   justify-content: center;
@@ -120,10 +120,6 @@ button {
   color: white;
   font-weight: bold;
   cursor: pointer;
-}
-
-button:hover {
-  background: #0369a1;
 }
 
 .disclaimer {
