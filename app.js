@@ -3,6 +3,9 @@ const form = document.getElementById("chat-form");
 const input = document.getElementById("message-input");
 const chat = document.getElementById("chat");
 
+let conversation = {};
+let started = false;
+
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
 
@@ -20,10 +23,11 @@ form.addEventListener("submit", async (event) => {
   try {
     const response = await fetch("/.netlify/functions/chat", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ message })
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message,
+        conversation
+      })
     });
 
     const data = await response.json();
@@ -32,6 +36,7 @@ form.addEventListener("submit", async (event) => {
       throw new Error(data.error || "Connection error");
     }
 
+    conversation = data.conversation || conversation;
     addMessage(data.reply, "assistant");
 
   } catch (error) {
@@ -54,4 +59,12 @@ function addMessage(text, sender) {
   message.textContent = text;
   chat.appendChild(message);
   chat.scrollTop = chat.scrollHeight;
+}
+
+if (!started) {
+  started = true;
+  addMessage(
+    "Hello! Welcome to TradeFlow Plumbing. I'm your virtual receptionist. May I have your name, please?",
+    "assistant"
+  );
 }
