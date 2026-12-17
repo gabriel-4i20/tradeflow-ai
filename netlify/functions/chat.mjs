@@ -53,7 +53,7 @@ Do not request payment details or passwords.
           "Authorization": `Bearer ${apiKey}`
         },
         body: JSON.stringify({
-          model: "gpt-6-luna",
+          model: "gpt-6.1-terra",
           instructions,
           input: message
         })
