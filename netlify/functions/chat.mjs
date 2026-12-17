@@ -23,10 +23,6 @@ export async function handler(event) {
 
     if (!state.step) {
       state.step = "name";
-      return respond(
-        "Hello! Welcome to TradeFlow Plumbing. I'm your virtual receptionist. May I have your name, please?",
-        state
-      );
     }
 
     if (state.step === "name") {
@@ -57,7 +53,9 @@ export async function handler(event) {
     }
 
     if (state.step === "urgency") {
-      state.urgency = lower.includes("yes") ? "Urgent" : "Not marked urgent";
+      state.urgency = /\b(yes|yeah|yep)\b/i.test(lower)
+        ? "Urgent"
+        : "Not marked urgent";
       state.step = "availability";
       return respond(
         "Understood. When would you prefer the plumber to visit?",
