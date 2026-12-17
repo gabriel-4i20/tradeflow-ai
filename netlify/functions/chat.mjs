@@ -8,7 +8,7 @@ export async function handler(event) {
   }
 
   try {
-    const { message } = JSON.parse(event.body || "{}");
+    const { message, conversation = {} } = JSON.parse(event.body || "{}");
 
     if (!message || typeof message !== "string") {
       return {
@@ -17,32 +17,74 @@ export async function handler(event) {
       };
     }
 
-    const text = message.toLowerCase();
-    let reply = "";
+    const state = { ...conversation };
+    const text = message.trim();
+    const lower = text.toLowerCase();
 
-    if (text.includes("hello") || text.includes("hi") || text.includes("hey")) {
-      reply = "Hello! Welcome to TradeFlow Plumbing. How can we help you today?";
-    } else if (text.includes("leak") || text.includes("leaking") || text.includes("burst")) {
-      reply = "I'm sorry to hear that. Is the leak causing immediate flooding or damage?";
-    } else if (text.includes("emergency") || text.includes("urgent") || text.includes("flood")) {
-      reply = "Thank you for letting us know. This sounds urgent. Please contact the plumbing team directly for immediate assistance. Could you also tell me your UK postcode?";
-    } else if (text.includes("blocked") || text.includes("drain")) {
-      reply = "We can help with a blocked drain. Could you tell me your UK postcode?";
-    } else if (text.includes("boiler") || text.includes("heating")) {
-      reply = "We can help with a heating enquiry. Could you briefly describe the problem?";
-    } else if (text.includes("postcode")) {
-      reply = "Please enter your full UK postcode so we can record your location.";
-    } else {
-      reply = "Thank you for contacting TradeFlow Plumbing. Could you tell me your name, UK postcode and a little more about the plumbing problem?";
+    if (!state.step) {
+      state.step = "name";
+      return respond(
+        "Hello! Welcome to TradeFlow Plumbing. I'm your virtual receptionist. May I have your name, please?",
+        state
+      );
     }
 
-    return {
-      statusCode: 200,
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ reply })
-    };
+    if (state.step === "name") {
+      state.name = text;
+      state.step = "postcode";
+      return respond(
+        `Thank you, ${state.name}. Could you please provide your UK postcode?`,
+        state
+      );
+    }
+
+    if (state.step === "postcode") {
+      state.postcode = text;
+      state.step = "problem";
+      return respond(
+        "Thank you. Could you describe the plumbing problem you're experiencing?",
+        state
+      );
+    }
+
+    if (state.step === "problem") {
+      state.problem = text;
+      state.step = "urgency";
+      return respond(
+        "Thank you for explaining. Is this an emergency requiring immediate attention? Please answer yes or no.",
+        state
+      );
+    }
+
+    if (state.step === "urgency") {
+      state.urgency = lower.includes("yes") ? "Urgent" : "Not marked urgent";
+      state.step = "availability";
+      return respond(
+        "Understood. When would you prefer the plumber to visit?",
+        state
+      );
+    }
+
+    if (state.step === "availability") {
+      state.availability = text;
+      state.step = "complete";
+
+      return respond(
+        `Thank you, ${state.name}. Your enquiry has been recorded.\n\n` +
+        `Name: ${state.name}\n` +
+        `Postcode: ${state.postcode}\n` +
+        `Problem: ${state.problem}\n` +
+        `Urgency: ${state.urgency}\n` +
+        `Preferred availability: ${state.availability}\n\n` +
+        "A member of the plumbing team will need to confirm availability. Thank you for contacting TradeFlow Plumbing!",
+        state
+      );
+    }
+
+    return respond(
+      "Your enquiry has already been recorded. Thank you for contacting TradeFlow Plumbing!",
+      state
+    );
 
   } catch (error) {
     return {
@@ -50,4 +92,12 @@ export async function handler(event) {
       body: JSON.stringify({ error: "Something went wrong." })
     };
   }
+}
+
+function respond(reply, conversation) {
+  return {
+    statusCode: 200,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reply, conversation })
+  };
 }
