@@ -1,100 +1,53 @@
 
-export default async (request) => {
-  if (request.method !== "POST") {
-    return new Response(
-      JSON.stringify({ error: "Method not allowed" }),
-      { status: 405 }
-    );
+export async function handler(event) {
+  if (event.httpMethod !== "POST") {
+    return {
+      statusCode: 405,
+      body: JSON.stringify({ error: "Method not allowed" })
+    };
   }
 
   try {
-    const { message } = await request.json();
+    const { message } = JSON.parse(event.body || "{}");
 
     if (!message || typeof message !== "string") {
-      return new Response(
-        JSON.stringify({ error: "Please enter a message." }),
-        { status: 400 }
-      );
+      return {
+        statusCode: 400,
+        body: JSON.stringify({ error: "Please enter a message." })
+      };
     }
 
-    const apiKey = Netlify.env.get("OPENAI_API_KEY");
+    const text = message.toLowerCase();
+    let reply = "";
 
-    if (!apiKey) {
-      throw new Error("Missing API key");
+    if (text.includes("hello") || text.includes("hi") || text.includes("hey")) {
+      reply = "Hello! Welcome to TradeFlow Plumbing. How can we help you today?";
+    } else if (text.includes("leak") || text.includes("leaking") || text.includes("burst")) {
+      reply = "I'm sorry to hear that. Is the leak causing immediate flooding or damage?";
+    } else if (text.includes("emergency") || text.includes("urgent") || text.includes("flood")) {
+      reply = "Thank you for letting us know. This sounds urgent. Please contact the plumbing team directly for immediate assistance. Could you also tell me your UK postcode?";
+    } else if (text.includes("blocked") || text.includes("drain")) {
+      reply = "We can help with a blocked drain. Could you tell me your UK postcode?";
+    } else if (text.includes("boiler") || text.includes("heating")) {
+      reply = "We can help with a heating enquiry. Could you briefly describe the problem?";
+    } else if (text.includes("postcode")) {
+      reply = "Please enter your full UK postcode so we can record your location.";
+    } else {
+      reply = "Thank you for contacting TradeFlow Plumbing. Could you tell me your name, UK postcode and a little more about the plumbing problem?";
     }
 
-    const instructions = `
-You are TradeFlow AI, a polite and professional receptionist
-for a plumbing business in the United Kingdom.
-
-Speak naturally in British English.
-
-Your job is to collect:
-1. Customer name
-2. UK postcode
-3. Plumbing problem
-4. Preferred availability
-5. Whether the issue is urgent
-
-Ask one question at a time.
-Be concise and helpful.
-Do not invent prices, appointments or guarantees.
-For dangerous situations, advise the customer to contact
-the appropriate emergency service.
-Do not request payment details or passwords.
-`;
-
-    const openaiResponse = await fetch(
-      "https://api.openai.com/v1/responses",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${apiKey}`
-        },
-        body: JSON.stringify({
-          model: "gpt-6.1-terra",
-          instructions,
-          input: message
-        })
-      }
-    );
-
-    const result = await openaiResponse.json();
-
-    if (!openaiResponse.ok) {
-      console.error("OpenAI error:", result);
-      throw new Error("AI service error");
-    }
-
-    const reply = result.output
-      ?.flatMap(item => item.content || [])
-      .find(item => item.type === "output_text")
-      ?.text;
-
-    if (!reply) {
-      throw new Error("Empty AI response");
-    }
-
-    return new Response(
-      JSON.stringify({ reply }),
-      {
-        status: 200,
-        headers: { "Content-Type": "application/json" }
-      }
-    );
+    return {
+      statusCode: 200,
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ reply })
+    };
 
   } catch (error) {
-    console.error("Chat function error:", error);
-
-    return new Response(
-      JSON.stringify({
-        error: "The assistant is temporarily unavailable."
-      }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" }
-      }
-    );
+    return {
+      statusCode: 500,
+      body: JSON.stringify({ error: "Something went wrong." })
+    };
   }
-};
+}
