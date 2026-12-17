@@ -11,16 +11,18 @@ form.addEventListener("submit", async (event) => {
 
   addMessage(message, "user");
   input.value = "";
-  input.disabled = true;
 
   const button = form.querySelector("button");
+  input.disabled = true;
   button.disabled = true;
   button.textContent = "Sending...";
 
   try {
     const response = await fetch("/.netlify/functions/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json"
+      },
       body: JSON.stringify({ message })
     });
 
@@ -31,12 +33,13 @@ form.addEventListener("submit", async (event) => {
     }
 
     addMessage(data.reply, "assistant");
+
   } catch (error) {
+    console.error(error);
     addMessage(
-      "Sorry, I'm having trouble connecting right now. Please try again.",
+      "Sorry, I'm having trouble connecting right now.",
       "assistant"
     );
-    console.error(error);
   } finally {
     input.disabled = false;
     button.disabled = false;
@@ -47,7 +50,7 @@ form.addEventListener("submit", async (event) => {
 
 function addMessage(text, sender) {
   const message = document.createElement("div");
-  message.className = `message ${sender}`;
+  message.className = "message " + sender;
   message.textContent = text;
   chat.appendChild(message);
   chat.scrollTop = chat.scrollHeight;
